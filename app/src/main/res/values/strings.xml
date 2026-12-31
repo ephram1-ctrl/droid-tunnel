@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Droid Tunnel</string>
+    <string name="vpn_channel_name">Tunnel Status</string>
+    <string name="vpn_channel_desc">Displays active VPN tunnel status and connection controls</string>
+    <string name="vpn_notification_connected">Connected • %1$s</string>
+    <string name="vpn_notification_connecting">Establishing tunnel…</string>
+    <string name="vpn_action_disconnect">Disconnect</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_configs">Configs</string>
+    <string name="nav_servers">Servers</string>
+    <string name="nav_payload">Payload</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_settings">Settings</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_reconnecting">Reconnecting</string>
+    <string name="status_error">Error</string>
+    <string name="error_no_server">Add or select an authorized server before connecting.</string>
+    <string name="error_vpn_permission_denied">VPN permission is required to create the tunnel interface.</string>
+    <string name="cd_connect_button">Toggle VPN tunnel connection</string>
+    <string name="cd_hero_background">Futuristic network tunnel background</string>
+    <string name="cd_app_logo">Droid Tunnel logo</string>
+    <string name="privacy_notice_summary">Droid Tunnel stores credentials encrypted with Android Keystore, validates TLS certificates by default, logs no plaintext secrets, and connects only to servers you explicitly configure.</string>
+</resources>

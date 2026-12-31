@@ -1,0 +1,6 @@
+{
+  "name": "Droid Tunnel",
+  "description": "Multiprotocol VPN, HTTP proxy tunneling, payload studio, SSL/SNI inspector, encrypted .drcfg profiles, and real-time network diagnostics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

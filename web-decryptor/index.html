@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';" />
+  <title>Droid Tunnel — Offline .drcfg Decryptor</title>
+  <style>
+    :root {
+      --bg: #060b14;
+      --surface: #0c1424;
+      --card: #111c30;
+      --border: #1e3254;
+      --blue: #2979ff;
+      --cyan: #00e5ff;
+      --green: #00e676;
+      --amber: #ffb300;
+      --red: #ff5252;
+      --text: #ebf2fc;
+      --muted: #94a8c7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #0d1d38 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      padding: 24px 16px 48px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      display: grid;
+      place-items: center;
+      color: var(--bg);
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+    h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
+    .sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .badge {
+      border: 1px solid rgba(0, 230, 118, 0.45);
+      background: rgba(9, 54, 34, 0.7);
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(0, 229, 255, 0.08);
+    }
+    .card {
+      background: rgba(17, 28, 48, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.drag {
+      border-color: var(--cyan);
+      background: rgba(0, 229, 255, 0.07);
+      color: var(--text);
+    }
+    textarea, input[type="password"], input[type="text"] {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 11px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      outline: none;
+    }
+    textarea:focus, input:focus { border-color: var(--cyan); }
+    textarea { min-height: 150px; resize: vertical; }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .row > .grow { flex: 1; min-width: 180px; }
+    button {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status {
+      margin-top: 10px;
+      font-size: 12px;
+      min-height: 18px;
+    }
+    .status.ok { color: var(--green); }
+    .status.err { color: var(--red); }
+    .status.warn { color: var(--amber); }
+    pre {
+      margin: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      max-height: 360px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .hidden { display: none; }
+    footer {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 18px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">DT</div>
+        <div>
+          <h1>DROID TUNNEL</h1>
+          <p class="sub">Offline .drcfg Web Decryptor &amp; Encryptor</p>
+        </div>
+      </div>
+      <div class="badge">100% LOCAL &bull; ZERO NETWORK</div>
+    </header>
+
+    <div class="tabs">
+      <button id="tabDecrypt" class="tab active" type="button">Decrypt .drcfg</button>
+      <button id="tabEncrypt" class="tab" type="button">Encrypt .drcfg</button>
+    </div>
+
+    <div class="card">
+      <div id="dropzone" class="dropzone">
+        Drop a <strong>.drcfg</strong> or <strong>.json</strong> file here, or click to browse
+        <input id="fileInput" type="file" accept=".drcfg,.json,.txt" class="hidden" />
+      </div>
+
+      <label id="inputLabel" for="inputArea">Encrypted .drcfg JSON Envelope</label>
+      <textarea id="inputArea" placeholder='{"format":"drcfg-encrypted-v2","kdf":"PBKDF2WithHmacSHA256","iterations":600000,"cipher":"DUAL-AES-256-GCM",...}'></textarea>
+
+      <div class="row">
+        <div class="grow">
+          <label for="passphraseInput">Ultra Key / Passphrase</label>
+          <input id="passphraseInput" type="password" placeholder="Paste 2048-char key or enter passphrase (min 6 chars)" autocomplete="off" />
+        </div>
+        <button id="toggleVisBtn" type="button" style="margin-top:20px;">Show</button>
+        <button id="genKeyBtn" type="button" class="hidden" style="margin-top:20px;">Generate 2048-Char Key</button>
+      </div>
+
+      <div class="row" style="margin-top:14px;">
+        <button id="actionBtn" class="primary" type="button">Decrypt Locally</button>
+        <button id="clearBtn" type="button">Clear</button>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div id="resultCard" class="card hidden">
+      <div class="row" style="margin-top:0; margin-bottom:8px; justify-content:space-between;">
+        <label style="margin:0;">Output</label>
+        <div class="row" style="margin:0;">
+          <button id="copyBtn" type="button">Copy</button>
+          <button id="downloadBtn" type="button">Download</button>
+        </div>
+      </div>
+      <pre id="outputPre"></pre>
+    </div>
+
+    <footer>
+      Uses your browser's built-in Web Crypto API (PBKDF2-HMAC-SHA256 600,000 rounds + Dual-Layer AES-256-GCM; v1 decrypt supported).<br />
+      A strict Content-Security-Policy (<code>default-src 'none'</code>) blocks all network requests—your file and passphrase never leave this device.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const FORMAT_V2 = "drcfg-encrypted-v2";
+      const FORMAT_V1 = "drcfg-encrypted-v1";
+      const ITERATIONS = 600000;
+      const UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const LOWER = "abcdefghijkmnopqrstuvwxyz";
+      const DIGITS = "0123456789";
+      const SYMBOLS = "!@#$%^&*()-_=+[]{}|;:,.<>?/~";
+      const ALPHABET = UPPER + LOWER + DIGITS + SYMBOLS;
+
+      const tabDecrypt = document.getElementById("tabDecrypt");
+      const tabEncrypt = document.getElementById("tabEncrypt");
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const inputLabel = document.getElementById("inputLabel");
+      const inputArea = document.getElementById("inputArea");
+      const passphraseInput = document.getElementById("passphraseInput");
+      const toggleVisBtn = document.getElementById("toggleVisBtn");
+      const genKeyBtn = document.getElementById("genKeyBtn");
+      const actionBtn = document.getElementById("actionBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const statusEl = document.getElementById("status");
+      const resultCard = document.getElementById("resultCard");
+      const outputPre = document.getElementById("outputPre");
+      const copyBtn = document.getElementById("copyBtn");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      let mode = "decrypt";
+      let lastOutput = "";
+      let lastFileName = "config.drcfg";
+
+      function setStatus(text, kind) {
+        statusEl.textContent = text;
+        statusEl.className = "status " + (kind || "");
+      }
+
+      function setMode(next) {
+        mode = next;
+        tabDecrypt.classList.toggle("active", mode === "decrypt");
+        tabEncrypt.classList.toggle("active", mode === "encrypt");
+        genKeyBtn.classList.toggle("hidden", mode !== "encrypt");
+        actionBtn.textContent = mode === "decrypt" ? "Decrypt Locally" : "Encrypt Locally";
+        inputLabel.textContent = mode === "decrypt"
+          ? "Encrypted .drcfg JSON Envelope"
+          : "Plaintext .drcfg JSON";
+        inputArea.placeholder = mode === "decrypt"
+          ? '{"format":"drcfg-encrypted-v2","kdf":"PBKDF2WithHmacSHA256","iterations":600000,"cipher":"DUAL-AES-256-GCM",...}'
+          : '{"format":"droid-tunnel-drcfg","version":1,"name":"My Server",...}';
+        resultCard.classList.add("hidden");
+        setStatus("", "");
+      }
+
+      function b64ToBytes(b64) {
+        const bin = atob(b64.replace(/\s+/g, ""));
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      function bytesToB64(bytes) {
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function generateStrongKey(len = 2048) {
+        const chars = new Array(len);
+        const randomIndex = (max) => {
+          const buf = new Uint32Array(1);
+          const limit = Math.floor(0x100000000 / max) * max;
+          let r;
+          do {
+            crypto.getRandomValues(buf);
+            r = buf[0];
+          } while (r >= limit);
+          return r % max;
+        };
+        chars[0] = UPPER[randomIndex(UPPER.length)];
+        chars[1] = LOWER[randomIndex(LOWER.length)];
+        chars[2] = DIGITS[randomIndex(DIGITS.length)];
+        chars[3] = SYMBOLS[randomIndex(SYMBOLS.length)];
+        for (let i = 4; i < len; i++) {
+          chars[i] = ALPHABET[randomIndex(ALPHABET.length)];
+        }
+        for (let i = len - 1; i > 0; i--) {
+          const j = randomIndex(i + 1);
+          const tmp = chars[i];
+          chars[i] = chars[j];
+          chars[j] = tmp;
+        }
+        return chars.join("");
+      }
+
+      async function deriveBits(passphrase, saltBytes, iterations, bits) {
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          enc.encode(passphrase),
+          "PBKDF2",
+          false,
+          ["deriveBits"]
+        );
+        return new Uint8Array(await crypto.subtle.deriveBits(
+          { name: "PBKDF2", salt: saltBytes, iterations, hash: "SHA-256" },
+          keyMaterial,
+          bits
+        ));
+      }
+
+      async function importAesKey(rawBytes, usages) {
+        return crypto.subtle.importKey("raw", rawBytes, { name: "AES-GCM" }, false, usages);
+      }
+
+      async function runDecrypt() {
+        const raw = inputArea.value.trim();
+        const pw = passphraseInput.value;
+        if (!raw) return setStatus("Paste or load an encrypted .drcfg file first.", "err");
+        if (!pw) return setStatus("Enter the passphrase / ultra key used during export.", "err");
+
+        const env = JSON.parse(raw);
+        const iterations = Number(env.iterations);
+        if (!Number.isInteger(iterations) || iterations < 10000 || iterations > 2000000) {
+          throw new Error("Invalid PBKDF2 iteration count.");
+        }
+        const salt = b64ToBytes(env.salt);
+        let plainBuf;
+
+        if (env.format === FORMAT_V2) {
+          const iv1 = b64ToBytes(env.iv1);
+          const iv2 = b64ToBytes(env.iv2);
+          const c2 = b64ToBytes(env.ciphertext);
+          const material = await deriveBits(pw, salt, iterations, 512);
+          const key1 = await importAesKey(material.slice(0, 32), ["decrypt"]);
+          const key2 = await importAesKey(material.slice(32, 64), ["decrypt"]);
+          material.fill(0);
+          const aad = new TextEncoder().encode(FORMAT_V2 + ":" + iterations);
+          const c1 = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: iv2, tagLength: 128, additionalData: aad },
+            key2,
+            c2
+          );
+          plainBuf = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: iv1, tagLength: 128, additionalData: aad },
+            key1,
+            c1
+          );
+        } else if (env.format === FORMAT_V1) {
+          const iv = b64ToBytes(env.iv);
+          const ct = b64ToBytes(env.ciphertext);
+          const rawKey = await deriveBits(pw, salt, iterations, 256);
+          const key = await importAesKey(rawKey, ["decrypt"]);
+          rawKey.fill(0);
+          plainBuf = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv, tagLength: 128 },
+            key,
+            ct
+          );
+        } else {
+          throw new Error("Unsupported format. Expected '" + FORMAT_V2 + "' or '" + FORMAT_V1 + "'.");
+        }
+
+        const text = new TextDecoder().decode(plainBuf);
+        try {
+          lastOutput = JSON.stringify(JSON.parse(text), null, 2);
+        } catch {
+          lastOutput = text;
+        }
+        lastFileName = "decrypted_config.drcfg";
+        outputPre.textContent = lastOutput;
+        resultCard.classList.remove("hidden");
+        setStatus("Decrypted successfully in your browser (" + env.format + ").", "ok");
+      }
+
+      async function runEncrypt() {
+        const raw = inputArea.value.trim();
+        const pw = passphraseInput.value;
+        if (!raw) return setStatus("Paste or load plaintext .drcfg JSON first.", "err");
+        if (pw.length < 6) return setStatus("Passphrase must be at least 6 characters.", "err");
+
+        const salt = crypto.getRandomValues(new Uint8Array(64));
+        const iv1 = crypto.getRandomValues(new Uint8Array(12));
+        const iv2 = crypto.getRandomValues(new Uint8Array(12));
+        const material = await deriveBits(pw, salt, ITERATIONS, 512);
+        const key1 = await importAesKey(material.slice(0, 32), ["encrypt"]);
+        const key2 = await importAesKey(material.slice(32, 64), ["encrypt"]);
+        material.fill(0);
+        const aad = new TextEncoder().encode(FORMAT_V2 + ":" + ITERATIONS);
+
+        const c1 = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv: iv1, tagLength: 128, additionalData: aad },
+          key1,
+          new TextEncoder().encode(raw)
+        );
+        const c2 = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv: iv2, tagLength: 128, additionalData: aad },
+          key2,
+          c1
+        );
+        const envelope = {
+          format: FORMAT_V2,
+          kdf: "PBKDF2WithHmacSHA256",
+          iterations: ITERATIONS,
+          cipher: "DUAL-AES-256-GCM",
+          salt: bytesToB64(salt),
+          iv1: bytesToB64(iv1),
+          iv2: bytesToB64(iv2),
+          ciphertext: bytesToB64(new Uint8Array(c2))
+        };
+        lastOutput = JSON.stringify(envelope, null, 2);
+        lastFileName = "encrypted_config.drcfg";
+        outputPre.textContent = lastOutput;
+        resultCard.classList.remove("hidden");
+        setStatus("Encrypted with Dual-Layer AES-256-GCM (600,000 rounds). Save your key separately!", "ok");
+      }
+
+      function loadFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          inputArea.value = String(reader.result || "");
+          setStatus("Loaded " + file.name, "ok");
+        };
+        reader.onerror = () => setStatus("Failed to read file.", "err");
+        reader.readAsText(file);
+      }
+
+      tabDecrypt.addEventListener("click", () => setMode("decrypt"));
+      tabEncrypt.addEventListener("click", () => setMode("encrypt"));
+      dropzone.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", (e) => loadFile(e.target.files[0]));
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("drag");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("drag");
+        loadFile(e.dataTransfer.files[0]);
+      });
+
+      toggleVisBtn.addEventListener("click", () => {
+        const isPw = passphraseInput.type === "password";
+        passphraseInput.type = isPw ? "text" : "password";
+        toggleVisBtn.textContent = isPw ? "Hide" : "Show";
+      });
+
+      genKeyBtn.addEventListener("click", () => {
+        passphraseInput.value = generateStrongKey();
+        passphraseInput.type = "text";
+        toggleVisBtn.textContent = "Hide";
+        setStatus("Generated strong random key. Copy and store it safely.", "warn");
+      });
+
+      actionBtn.addEventListener("click", async () => {
+        try {
+          if (!crypto || !crypto.subtle) {
+            throw new Error("Web Crypto API unavailable. Open in a modern browser.");
+          }
+          actionBtn.disabled = true;
+          setStatus(mode === "decrypt" ? "Decrypting..." : "Encrypting...", "");
+          if (mode === "decrypt") await runDecrypt();
+          else await runEncrypt();
+        } catch (err) {
+          resultCard.classList.add("hidden");
+          const msg = err && err.name === "OperationError"
+            ? "Decryption failed: incorrect passphrase or corrupted file."
+            : (err && err.message ? err.message : "Operation failed.");
+          setStatus(msg, "err");
+        } finally {
+          actionBtn.disabled = false;
+        }
+      });
+
+      clearBtn.addEventListener("click", () => {
+        inputArea.value = "";
+        passphraseInput.value = "";
+        outputPre.textContent = "";
+        lastOutput = "";
+        resultCard.classList.add("hidden");
+        setStatus("", "");
+      });
+
+      copyBtn.addEventListener("click", async () => {
+        if (!lastOutput) return;
+        try {
+          await navigator.clipboard.writeText(lastOutput);
+          setStatus("Copied output to clipboard.", "ok");
+        } catch {
+          setStatus("Copy failed — select text manually.", "warn");
+        }
+      });
+
+      downloadBtn.addEventListener("click", () => {
+        if (!lastOutput) return;
+        const blob = new Blob([lastOutput], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = lastFileName;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
